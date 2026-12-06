@@ -76,8 +76,10 @@ class LarnitechClimate(LarnitechEntity, ClimateEntity):
         feats = ClimateEntityFeature.TURN_ON | ClimateEntityFeature.TURN_OFF
         # conditioner: "target"; climate-control: "setpoint"/"setpoint-heat"/"setpoint-cool". A fancoil or heating
         # valve has a setpoint only when the controller reports one: API2 ignores "target" for them otherwise.
-        self._target_key = "target" if "target" in st or kind == "conditioner" else "setpoint"
-        if "target" in st or kind == "conditioner" or any(k in st for k in ("setpoint", "setpoint-heat", "setpoint-cool")):
+        # valve-heating always uses "target": the device reports it in live status even when the initial/restored
+        # state lacks it, so TARGET_TEMPERATURE must be declared unconditionally for this device type.
+        self._target_key = "target" if "target" in st or kind in ("conditioner", "valve-heating") else "setpoint"
+        if "target" in st or kind in ("conditioner", "valve-heating") or any(k in st for k in ("setpoint", "setpoint-heat", "setpoint-cool")):
             feats |= ClimateEntityFeature.TARGET_TEMPERATURE
         if "setpoint-heat" in st and "setpoint-cool" in st:
             feats |= ClimateEntityFeature.TARGET_TEMPERATURE_RANGE
